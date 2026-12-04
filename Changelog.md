@@ -5,6 +5,14 @@ This is a changelog for Excel::Writer::XLSX.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 
+## [1.17] - 2026-xx-xx
+
+### Fixed
+
+- Fixed issue where `define_name()` rejected worksheet-scoped names when the
+  quoted sheet name contained an apostrophe.
+
+
 ## [1.16] - 2026-11-24
 
 ### Added

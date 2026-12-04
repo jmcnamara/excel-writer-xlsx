@@ -810,8 +810,12 @@ sub define_name {
     # Remove the = sign from the formula if it exists.
     $formula =~ s/^=//;
 
-    # Local defined names are formatted like "Sheet1!name".
-    if ( $name =~ /^(.*)!(.*)$/ ) {
+    # Local defined names are formatted like "Sheet1!name" or, with a quoted
+    # sheet name, like "'Sheet 1'!name". Quoted sheet names can contain "!"
+    # and escaped quotes like "'It''s'!name".
+    if (   $name =~ /^('(?:[^']|'')+')!([^!]+)$/
+        || $name =~ /^([^!]+)!([^!]+)$/ )
+    {
         $sheetname   = $1;
         $name        = $2;
         $sheet_index = $self->_get_sheet_index( $sheetname );
@@ -2343,8 +2347,10 @@ sub _get_sheet_index {
     my $sheetname   = shift;
     my $sheet_index = undef;
 
-    $sheetname =~ s/^'//;
-    $sheetname =~ s/'$//;
+    if ( $sheetname =~ /^'(.*)'$/s ) {
+        $sheetname = $1;
+        $sheetname =~ s/''/'/g;
+    }
 
     if ( exists $self->{_sheetnames}->{$sheetname} ) {
         return $self->{_sheetnames}->{$sheetname}->{_index};

@@ -12,7 +12,7 @@ use TestFunctions qw(_new_workbook _is_deep_diff _got_to_aref);
 use strict;
 use warnings;
 
-use Test::More tests => 4;
+use Test::More tests => 5;
 
 
 ###############################################################################
@@ -62,6 +62,30 @@ $workbook->define_name( q(Sheet2!aaa),    q(=Sheet2!$A$1) );
 $workbook->define_name( q('Sheet 3'!car), q(="Saab 900") );
 $workbook->define_name( q(_Egg),          q(=Sheet1!$A$1) );
 $workbook->define_name( q(_Fog),          q(=Sheet1!$A$1) );
+
+$workbook->_prepare_defined_names();
+$workbook->_write_defined_names();
+
+$expected = _got_to_aref( $expected );
+$got      = _got_to_aref( $got );
+
+_is_deep_diff( $got, $expected, $caption );
+
+
+###############################################################################
+#
+# Test define_name() with sheet names that need quoting.
+#
+$caption  = " \tWorkbook: _write_defined_names()";
+$expected = q(<definedNames><definedName name="Sales" localSheetId="0">'It''s'!$A$1</definedName><definedName name="Volume" localSheetId="1">'A!B'!$A$1</definedName></definedNames>);
+
+$workbook = _new_workbook(\$got);
+
+$workbook->add_worksheet( q(It's) );
+$workbook->add_worksheet( q(A!B) );
+
+$workbook->define_name( q('It''s'!Sales), q(='It''s'!$A$1) );
+$workbook->define_name( q('A!B'!Volume),  q(='A!B'!$A$1) );
 
 $workbook->_prepare_defined_names();
 $workbook->_write_defined_names();
