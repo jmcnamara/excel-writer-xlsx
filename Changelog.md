@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Fixed issue where `define_name()` rejected worksheet-scoped names when the
   quoted sheet name contained an apostrophe.
 
+- Added range checks for the chart trendline polynomial `order` (2-6) and
+  moving average `period` (2-255) options.
+
 
 ## [1.16] - 2026-11-24
 

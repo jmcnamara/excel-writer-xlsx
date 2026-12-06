@@ -1579,6 +1579,29 @@ sub _get_trendline_properties {
         return;
     }
 
+    # Check the polynomial order range.
+    if ( $trend_type eq 'polynomial' ) {
+        $trendline->{order} = 2 if !defined $trendline->{order};
+        my $order = $trendline->{order};
+
+        if ( $order < 2 || $order > 6 ) {
+            warn "Trendline polynomial order '$order' must be in the "
+              . "Excel range 2-6\n";
+            return;
+        }
+    }
+
+    # Check the moving average period range.
+    if ( $trend_type eq 'moving_average' ) {
+        $trendline->{period} = 2 if !defined $trendline->{period};
+        my $period = $trendline->{period};
+
+        if ( $period < 2 || $period > 255 ) {
+            warn "Trendline moving average period '$period' must be in the "
+              . "Excel range 2-255\n";
+            return;
+        }
+    }
 
     # Set the line properties for the trendline..
     my $line = $self->_get_line_properties( $trendline->{line} );
@@ -5455,7 +5478,7 @@ sub _write_name {
 sub _write_trendline_order {
 
     my $self = shift;
-    my $val = defined $_[0] ? $_[0] : 2;
+    my $val  = shift;
 
     my @attributes = ( 'val' => $val );
 
@@ -5472,7 +5495,7 @@ sub _write_trendline_order {
 sub _write_period {
 
     my $self = shift;
-    my $val = defined $_[0] ? $_[0] : 2;
+    my $val  = shift;
 
     my @attributes = ( 'val' => $val );
 
@@ -8189,7 +8212,7 @@ The available C<trendline> types are:
     polynomial
     power
 
-A C<polynomial> trendline can also specify the C<order> of the polynomial. The default value is 2.
+A C<polynomial> trendline can also specify the C<order> of the polynomial. The default value is 2 and the range is 2-6.
 
     $chart->add_series(
         values    => '=Sheet1!$B$1:$B$5',
@@ -8199,7 +8222,7 @@ A C<polynomial> trendline can also specify the C<order> of the polynomial. The d
         },
     );
 
-A C<moving_average> trendline can also specify the C<period> of the moving average. The default value is 2.
+A C<moving_average> trendline can also specify the C<period> of the moving average. The default value is 2 and the range is 2-255. The period must also be less than the number of data points in the series.
 
     $chart->add_series(
         values     => '=Sheet1!$B$1:$B$5',

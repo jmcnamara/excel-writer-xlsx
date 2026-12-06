@@ -164,6 +164,7 @@ t/chart/pie/sub_write_xml_declaration.t
 t/chart/scatter/sub_write_xml_declaration.t
 t/chart/stock/sub_write_xml_declaration.t
 t/chart/sub_add_series.t
+t/chart/sub_get_trendline_properties.t
 t/chart/sub_process_names.t
 t/chart/sub_write_a_latin.t
 t/chart/sub_write_auto.t
