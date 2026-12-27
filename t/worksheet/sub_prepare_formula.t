@@ -9,7 +9,7 @@ use strict;
 use warnings;
 use Excel::Writer::XLSX::Worksheet;
 
-use Test::More tests => 180;
+use Test::More tests => 207;
 
 
 ###############################################################################
@@ -28,6 +28,13 @@ my @testcases = (
     ['=foo()', 'foo()'],
     ['{foo()}', 'foo()'],
     ['{=foo()}', 'foo()'],
+
+    # Formulas with array constants.
+    ['={1,2,3}', '{1,2,3}'],
+    ['=SUM({1,2,3})', 'SUM({1,2,3})'],
+    ['=SUM({1,2,3})*{2}', 'SUM({1,2,3})*{2}'],
+    ['=COUNT({1,2,3})+{4}', 'COUNT({1,2,3})+{4}'],
+    ['{=SUM({1,2,3}*{4,5,6})}', 'SUM({1,2,3}*{4,5,6})'],
 
     # Dynamic array functions.
     ['SEQUENCE(10)', '_xlfn.SEQUENCE(10)'],
@@ -49,33 +56,40 @@ my @testcases = (
     ['LAMBDA(_xlpm.number, _xlpm.number + 1)(1)', '_xlfn.LAMBDA(_xlpm.number, _xlpm.number + 1)(1)'],
 
     # Newer dynamic functions (some duplicates with above).
+    ['SORT(F1)', '_xlfn._xlws.SORT(F1)'],
     ['BYCOL(E1:G2)', '_xlfn.BYCOL(E1:G2)'],
     ['BYROW(E1:G2)', '_xlfn.BYROW(E1:G2)'],
-    ['CHOOSECOLS(E1:G2,1)', '_xlfn.CHOOSECOLS(E1:G2,1)'],
-    ['CHOOSEROWS(E1:G2,1)', '_xlfn.CHOOSEROWS(E1:G2,1)'],
-    ['DROP(E1:G2,1)', '_xlfn.DROP(E1:G2,1)'],
-    ['EXPAND(E1:G2,2)', '_xlfn.EXPAND(E1:G2,2)'],
-    ['FILTER(E1:G2,H1:H2)', '_xlfn._xlws.FILTER(E1:G2,H1:H2)'],
-    ['HSTACK(E1:G2)', '_xlfn.HSTACK(E1:G2)'],
-    ['LAMBDA(_xlpm.number, _xlpm.number + 1)', '_xlfn.LAMBDA(_xlpm.number, _xlpm.number + 1)'],
-    ['MAKEARRAY(1,1,LAMBDA(_xlpm.row,_xlpm.col,TRUE)', '_xlfn.MAKEARRAY(1,1,_xlfn.LAMBDA(_xlpm.row,_xlpm.col,TRUE)'],
-    ['MAP(E1:G2,LAMBDA()', '_xlfn.MAP(E1:G2,_xlfn.LAMBDA()'],
-    ['RANDARRAY(1)', '_xlfn.RANDARRAY(1)'],
-    ['REDUCE("1,2,3",E1:G2,LAMBDA()', '_xlfn.REDUCE("1,2,3",E1:G2,_xlfn.LAMBDA()'],
-    ['SCAN("1,2,3",E1:G2,LAMBDA()', '_xlfn.SCAN("1,2,3",E1:G2,_xlfn.LAMBDA()'],
-    ['SEQUENCE(E1:E2)', '_xlfn.SEQUENCE(E1:E2)'],
-    ['SORT(F1)', '_xlfn._xlws.SORT(F1)'],
-    ['SORTBY(E1:G1,E2:G2)', '_xlfn.SORTBY(E1:G1,E2:G2)'],
-    ['SWITCH(WEEKDAY(E1)', '_xlfn.SWITCH(WEEKDAY(E1)'],
-    ['TAKE(E1:G2,1)', '_xlfn.TAKE(E1:G2,1)'],
-    ['TEXTSPLIT("foo bar", " ")', '_xlfn.TEXTSPLIT("foo bar", " ")'],
     ['TOCOL(E1:G1)', '_xlfn.TOCOL(E1:G1)'],
     ['TOROW(E1:E2)', '_xlfn.TOROW(E1:E2)'],
+    ['DROP(E1:G2,1)', '_xlfn.DROP(E1:G2,1)'],
+    ['HSTACK(E1:G2)', '_xlfn.HSTACK(E1:G2)'],
+    ['TAKE(E1:G2,1)', '_xlfn.TAKE(E1:G2,1)'],
     ['UNIQUE(E1:G1)', '_xlfn.UNIQUE(E1:G1)'],
     ['VSTACK(E1:G2)', '_xlfn.VSTACK(E1:G2)'],
+    ['EXPAND(E1:G2,2)', '_xlfn.EXPAND(E1:G2,2)'],
+    ['SEQUENCE(E1:E2)', '_xlfn.SEQUENCE(E1:E2)'],
+    ['TRIMRANGE(E1:G10)', '_xlfn.TRIMRANGE(E1:G10)'],
     ['WRAPCOLS(E1:F1,2)', '_xlfn.WRAPCOLS(E1:F1,2)'],
     ['WRAPROWS(E1:F1,2)', '_xlfn.WRAPROWS(E1:F1,2)'],
+    ['IMPORTCSV("a.csv")', '_xlfn.IMPORTCSV("a.csv")'],
+    ['SWITCH(WEEKDAY(E1)', '_xlfn.SWITCH(WEEKDAY(E1)'],
+    ['CHOOSECOLS(E1:G2,1)', '_xlfn.CHOOSECOLS(E1:G2,1)'],
+    ['CHOOSEROWS(E1:G2,1)', '_xlfn.CHOOSEROWS(E1:G2,1)'],
+    ['IMPORTTEXT("a.txt")', '_xlfn.IMPORTTEXT("a.txt")'],
+    ['SORTBY(E1:G1,E2:G2)', '_xlfn.SORTBY(E1:G1,E2:G2)'],
+    ['MAP(E1:G2,LAMBDA()', '_xlfn.MAP(E1:G2,_xlfn.LAMBDA()'],
+    ['FILTER(E1:G2,H1:H2)', '_xlfn._xlws.FILTER(E1:G2,H1:H2)'],
+    ['STOCKHISTORY("MSFT",E1)', '_xlfn.STOCKHISTORY("MSFT",E1)'],
+    ['REGEXEXTRACT(E1,"[0-9]+")', '_xlfn.REGEXEXTRACT(E1,"[0-9]+")'],
+    ['TEXTSPLIT("foo bar", " ")', '_xlfn.TEXTSPLIT("foo bar", " ")'],
     ['XLOOKUP(M34,I35:I42,J35:K42)', '_xlfn.XLOOKUP(M34,I35:I42,J35:K42)'],
+    ['SCAN("1,2,3",E1:G2,LAMBDA()', '_xlfn.SCAN("1,2,3",E1:G2,_xlfn.LAMBDA()'],
+    ['GROUPBY(E1:E2,F1:F2,_xleta.SUM)', '_xlfn.GROUPBY(E1:E2,F1:F2,_xleta.SUM)'],
+    ['LAMBDA(_xlpm.number, _xlpm.number + 1)', '_xlfn.LAMBDA(_xlpm.number, _xlpm.number + 1)'],
+    ['MAKEARRAY(1,1,LAMBDA(_xlpm.row,_xlpm.col,TRUE)', '_xlfn.MAKEARRAY(1,1,_xlfn.LAMBDA(_xlpm.row,_xlpm.col,TRUE)'],
+    ['PIVOTBY(E1:E2,F1:F2,G1:G2,_xleta.SUM)', '_xlfn.PIVOTBY(E1:E2,F1:F2,G1:G2,_xleta.SUM)'],
+    ['RANDARRAY(1)', '_xlfn.RANDARRAY(1)'],
+    ['REDUCE("1,2,3",E1:G2,LAMBDA()', '_xlfn.REDUCE("1,2,3",E1:G2,_xlfn.LAMBDA()'],
 
     # Future functions.
     ['COT()', '_xlfn.COT()'],
@@ -98,7 +112,6 @@ my @testcases = (
     ['F.INV()', '_xlfn.F.INV()'],
     ['GAMMA()', '_xlfn.GAMMA()'],
     ['GAUSS()', '_xlfn.GAUSS()'],
-    ['IMAGE()', '_xlfn.IMAGE()'],
     ['IMCOT()', '_xlfn.IMCOT()'],
     ['IMCSC()', '_xlfn.IMCSC()'],
     ['IMSEC()', '_xlfn.IMSEC()'],
@@ -108,6 +121,7 @@ my @testcases = (
     ['T.INV()', '_xlfn.T.INV()'],
     ['VAR.P()', '_xlfn.VAR.P()'],
     ['VAR.S()', '_xlfn.VAR.S()'],
+    ['IMAGE()', '_xlfn.IMAGE()'],
     ['ARABIC()', '_xlfn.ARABIC()'],
     ['BITAND()', '_xlfn.BITAND()'],
     ['BITXOR()', '_xlfn.BITXOR()'],
@@ -162,6 +176,10 @@ my @testcases = (
     ['WORKDAY.INTL()', 'WORKDAY.INTL()'],
     ['ISOMITTED()', '_xlfn.ISOMITTED()'],
     ['TEXTAFTER()', '_xlfn.TEXTAFTER()'],
+    ['PERCENTOF()', '_xlfn.PERCENTOF()'],
+    ['REGEXTEST()', '_xlfn.REGEXTEST()'],
+    ['TRANSLATE()', '_xlfn.TRANSLATE()'],
+    ['ENCODEURL()', '_xlfn.ENCODEURL()'],
     ['BINOM.DIST()', '_xlfn.BINOM.DIST()'],
     ['CHISQ.DIST()', '_xlfn.CHISQ.DIST()'],
     ['CHISQ.TEST()', '_xlfn.CHISQ.TEST()'],
@@ -194,12 +212,14 @@ my @testcases = (
     ['QUARTILE.EXC()', '_xlfn.QUARTILE.EXC()'],
     ['QUARTILE.INC()', '_xlfn.QUARTILE.INC()'],
     ['WEIBULL.DIST()', '_xlfn.WEIBULL.DIST()'],
+    ['REGEXREPLACE()', '_xlfn.REGEXREPLACE()'],
     ['CHISQ.DIST.RT()', '_xlfn.CHISQ.DIST.RT()'],
     ['FLOOR.PRECISE()', '_xlfn.FLOOR.PRECISE()'],
     ['NEGBINOM.DIST()', '_xlfn.NEGBINOM.DIST()'],
     ['NETWORKDAYS.INTL()', 'NETWORKDAYS.INTL()'],
     ['PERCENTILE.EXC()', '_xlfn.PERCENTILE.EXC()'],
     ['PERCENTILE.INC()', '_xlfn.PERCENTILE.INC()'],
+    ['DETECTLANGUAGE()', '_xlfn.DETECTLANGUAGE()'],
     ['CEILING.PRECISE()', '_xlfn.CEILING.PRECISE()'],
     ['CONFIDENCE.NORM()', '_xlfn.CONFIDENCE.NORM()'],
     ['FORECAST.LINEAR()', '_xlfn.FORECAST.LINEAR()'],
@@ -211,6 +231,16 @@ my @testcases = (
     ['FORECAST.ETS.CONFINT()', '_xlfn.FORECAST.ETS.CONFINT()'],
     ['FORECAST.ETS.SEASONALITY()', '_xlfn.FORECAST.ETS.SEASONALITY()'],
     ['Z.TEST(Z.TEST(Z.TEST()))', '_xlfn.Z.TEST(_xlfn.Z.TEST(_xlfn.Z.TEST()))'],
+
+    # Function names in string literals.
+    ['CONCAT("SORT(",A1)', '_xlfn.CONCAT("SORT(",A1)'],
+    ['IF(A1="a""SORT(",SORT(A1),"")', 'IF(A1="a""SORT(",_xlfn._xlws.SORT(A1),"")'],
+
+    # Function names in quoted sheet names.
+    ["'GROUPBY(2026)'!A1", "'GROUPBY(2026)'!A1"],
+    ["'GROUPBY(2026)'!A1+SORT(A1)", "'GROUPBY(2026)'!A1+_xlfn._xlws.SORT(A1)"],
+    ["SUM('It''s SORT(1)'!A1:A3)", "SUM('It''s SORT(1)'!A1:A3)"],
+    [q('a"b'!A1+SORT(B1:B2)), q('a"b'!A1+_xlfn._xlws.SORT(B1:B2))],
 );
 
 
@@ -218,6 +248,30 @@ for my $testcase (@testcases) {
     my $formula  = $testcase->[0];
     my $expected = $testcase->[1];
     my $got      = $worksheet->_prepare_formula($formula);
+
+    is( $got, $expected, $caption );
+}
+
+
+###############################################################################
+#
+# Test that function names in quoted sheet names and string literals don't make
+# write_formula() store a dynamic array formula.
+#
+$caption = " \tWorksheet: write_formula() dynamic function check";
+
+@testcases = (
+    ["='GROUPBY(2026)'!A1", 'f'],
+    ['=CONCAT("SORT(",A1)', 'f'],
+    ["='GROUPBY(2026)'!A1+SORT(A1)", 'd'],
+);
+
+for my $testcase (@testcases) {
+    my $formula  = $testcase->[0];
+    my $expected = $testcase->[1];
+
+    $worksheet->write_formula( 0, 0, $formula );
+    my $got = $worksheet->{_table}->{0}->{0}->[0];
 
     is( $got, $expected, $caption );
 }

@@ -12,7 +12,7 @@ use TestFunctions '_new_worksheet';
 use strict;
 use warnings;
 
-use Test::More tests => 5;
+use Test::More tests => 16;
 
 ###############################################################################
 #
@@ -90,6 +90,68 @@ $expected = '<c r="A1"><f t="array" ref="A1">SUM(B1:C1*B2:C2)</f><v>9500</v></c>
 $worksheet = _new_worksheet(\$got);
 
 $worksheet->_write_cell( 0, 0, [ 'a', 'SUM(B1:C1*B2:C2)', $format, 'A1', 9500 ] );
+
+is( $got, $expected, $caption );
+
+
+###############################################################################
+#
+# Test the _write_cell() method for formula result types.
+#
+my @formula_tests = (
+    [ 'TRUE',          '<c r="A1" t="b"><f>A3+A5</f><v>1</v></c>' ],
+    [ 'FALSE',         '<c r="A1" t="b"><f>A3+A5</f><v>0</v></c>' ],
+    [ '#N/A',          '<c r="A1" t="e"><f>A3+A5</f><v>#N/A</v></c>' ],
+    [ '#GETTING_DATA', '<c r="A1" t="e"><f>A3+A5</f><v>#GETTING_DATA</v></c>' ],
+    [ 'abc',           '<c r="A1" t="str"><f>A3+A5</f><v>abc</v></c>' ],
+);
+
+for my $test ( @formula_tests ) {
+    my ( $value, $expected ) = @$test;
+
+    $caption   = " \tWorksheet: _write_cell() formula result = '$value'";
+    $worksheet = _new_worksheet( \$got );
+
+    $worksheet->_write_cell( 0, 0, [ 'f', 'A3+A5', $format, $value ] );
+
+    is( $got, $expected, $caption );
+}
+
+
+###############################################################################
+#
+# Test the _write_cell() method for array formula result types.
+#
+my @array_formula_tests = (
+    [ 0,      '<c r="A1"><f t="array" ref="A1">A3+A5</f><v>0</v></c>' ],
+    [ 'TRUE', '<c r="A1" t="b"><f t="array" ref="A1">A3+A5</f><v>1</v></c>' ],
+    [ '#N/A', '<c r="A1" t="e"><f t="array" ref="A1">A3+A5</f><v>#N/A</v></c>' ],
+    [ 'abc',  '<c r="A1" t="str"><f t="array" ref="A1">A3+A5</f><v>abc</v></c>' ],
+    [ 'a<b',  '<c r="A1" t="str"><f t="array" ref="A1">A3+A5</f><v>a&lt;b</v></c>' ],
+);
+
+for my $test ( @array_formula_tests ) {
+    my ( $value, $expected ) = @$test;
+
+    $caption   = " \tWorksheet: _write_cell() array formula result = '$value'";
+    $worksheet = _new_worksheet( \$got );
+
+    $worksheet->_write_cell( 0, 0, [ 'a', 'A3+A5', $format, 'A1', $value ] );
+
+    is( $got, $expected, $caption );
+}
+
+
+###############################################################################
+#
+# Test the _write_cell() method for dynamic array formula result types.
+#
+$caption  = " \tWorksheet: _write_cell() dynamic array formula result";
+$expected = '<c r="A1" t="str" cm="1"><f t="array" ref="A1">A3+A5</f><v>abc</v></c>';
+
+$worksheet = _new_worksheet( \$got );
+
+$worksheet->_write_cell( 0, 0, [ 'd', 'A3+A5', $format, 'A1', 'abc' ] );
 
 is( $got, $expected, $caption );
 

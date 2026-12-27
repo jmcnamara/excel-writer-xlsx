@@ -6757,7 +6757,7 @@ When written using C<write_formula()> these functions need to be fully qualified
 
 They will appear without the prefix in Excel.
 
-The following list is taken from the MS XLSX extensions documentation on future functions: L<http://msdn.microsoft.com/en-us/library/dd907480%28v=office.12%29.aspx>:
+The following list is based on the MS XLSX extensions documentation on future functions: L<https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/5d1b6d44-6fc1-4ecd-8fef-0b27406cc2bf> and the more recent MS XLSX formulas grammar: L<https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/3d025add-118d-4413-9856-ab65712ec1b0>, plus newer functions verified against files created by Excel:
 
     _xlfn.ACOT
     _xlfn.ACOTH
@@ -6794,7 +6794,9 @@ The following list is taken from the MS XLSX extensions documentation on future 
     _xlfn.CSCH
     _xlfn.DAYS
     _xlfn.DECIMAL
+    _xlfn.DETECTLANGUAGE
     ECMA.CEILING
+    _xlfn.ENCODEURL
     _xlfn.ERF.PRECISE
     _xlfn.ERFC.PRECISE
     _xlfn.EXPON.DIST
@@ -6851,6 +6853,7 @@ The following list is taken from the MS XLSX extensions documentation on future 
     _xlfn.PDURATION
     _xlfn.PERCENTILE.EXC
     _xlfn.PERCENTILE.INC
+    _xlfn.PERCENTOF
     _xlfn.PERCENTRANK.EXC
     _xlfn.PERCENTRANK.INC
     _xlfn.PERMUTATIONA
@@ -6861,6 +6864,8 @@ The following list is taken from the MS XLSX extensions documentation on future 
     _xlfn.QUERYSTRING
     _xlfn.RANK.AVG
     _xlfn.RANK.EQ
+    _xlfn.REGEXREPLACE
+    _xlfn.REGEXTEST
     _xlfn.RRI
     _xlfn.SEC
     _xlfn.SECH
@@ -6878,6 +6883,7 @@ The following list is taken from the MS XLSX extensions documentation on future 
     _xlfn.TEXTAFTER
     _xlfn.TEXTBEFORE
     _xlfn.TEXTJOIN
+    _xlfn.TRANSLATE
     _xlfn.UNICHAR
     _xlfn.UNICODE
     _xlfn.VALUETOTEXT
@@ -6889,6 +6895,12 @@ The following list is taken from the MS XLSX extensions documentation on future 
     _xlfn.XMATCH
     _xlfn.XOR
     _xlfn.Z.TEST
+
+Excel 365 dynamic array functions such as C<GROUPBY()>, C<PIVOTBY()> and C<BYROW()> are expanded automatically and don't need a prefix. However, these functions can also take the name of a function like C<SUM> as an argument. In this case the function name must have a C<_xleta.> prefix, for compatibility with how the formulas are stored in Excel:
+
+    $worksheet->write( 'D1', '=GROUPBY(A1:A10, B1:B10, _xleta.SUM)' );
+
+The prefix won't show up in the formula in Excel.
 
 
 =head2 Using Tables in Formulas
@@ -6961,6 +6973,7 @@ The C<value> parameter can be a number, a string, a boolean sting (C<'TRUE'> or 
     #NUM!
     #REF!
     #VALUE!
+    #GETTING_DATA
 
 It is also possible to specify the calculated result of an array formula created with C<write_array_formula>:
 

@@ -33,6 +33,7 @@ $caption = " \tWorksheet: _assemble_xml_file()";
 $worksheet = _new_worksheet(\$got);
 $worksheet->{_excel_version} = 2010;
 $worksheet->{_name}          = 'Sheet1';
+$worksheet->{_index}         = 0;
 $worksheet->select();
 
 my $data = [ 1, 2, 3 ];

@@ -2877,6 +2877,32 @@ sub _prepare_formula {
     # # Don't expand formulas that the user has already expanded.
     return $formula if $formula =~ m/_xlfn\./;
 
+    # Expand the functions outside any string literals and quoted sheet names,
+    # in case they contain a function name.
+    my @parts = split /("[^"]*"|'(?:[^']|'')*')/, $formula;
+
+    for my $i ( grep { $_ % 2 == 0 } 0 .. $#parts ) {
+        $parts[$i] =
+          $self->_expand_functions( $parts[$i], $expand_future_functions );
+    }
+
+    return join '', @parts;
+}
+
+
+###############################################################################
+#
+# _expand_functions($formula, $expand_future_functions)
+#
+# Prefix any dynamic array and future functions in a formula with "_xlfn.".
+# The future functions are only expanded if required.
+#
+sub _expand_functions {
+
+    my $self                    = shift;
+    my $formula                 = shift;
+    my $expand_future_functions = shift;
+
     # Expand dynamic array formulas.
     $formula =~ s/\b(ANCHORARRAY\()/_xlfn.$1/g;
     $formula =~ s/\b(BYCOL\()/_xlfn.$1/g;
@@ -2886,22 +2912,29 @@ sub _prepare_formula {
     $formula =~ s/\b(DROP\()/_xlfn.$1/g;
     $formula =~ s/\b(EXPAND\()/_xlfn.$1/g;
     $formula =~ s/\b(FILTER\()/_xlfn._xlws.$1/g;
+    $formula =~ s/\b(GROUPBY\()/_xlfn.$1/g;
     $formula =~ s/\b(HSTACK\()/_xlfn.$1/g;
+    $formula =~ s/\b(IMPORTCSV\()/_xlfn.$1/g;
+    $formula =~ s/\b(IMPORTTEXT\()/_xlfn.$1/g;
     $formula =~ s/\b(LAMBDA\()/_xlfn.$1/g;
     $formula =~ s/\b(MAKEARRAY\()/_xlfn.$1/g;
     $formula =~ s/\b(MAP\()/_xlfn.$1/g;
+    $formula =~ s/\b(PIVOTBY\()/_xlfn.$1/g;
     $formula =~ s/\b(RANDARRAY\()/_xlfn.$1/g;
     $formula =~ s/\b(REDUCE\()/_xlfn.$1/g;
+    $formula =~ s/\b(REGEXEXTRACT\()/_xlfn.$1/g;
     $formula =~ s/\b(SCAN\()/_xlfn.$1/g;
     $formula =~ s/\b(SEQUENCE\()/_xlfn.$1/g;
     $formula =~ s/\b(SINGLE\()/_xlfn.$1/g;
     $formula =~ s/\b(SORT\()/_xlfn._xlws.$1/g;
     $formula =~ s/\b(SORTBY\()/_xlfn.$1/g;
+    $formula =~ s/\b(STOCKHISTORY\()/_xlfn.$1/g;
     $formula =~ s/\b(SWITCH\()/_xlfn.$1/g;
     $formula =~ s/\b(TAKE\()/_xlfn.$1/g;
     $formula =~ s/\b(TEXTSPLIT\()/_xlfn.$1/g;
     $formula =~ s/\b(TOCOL\()/_xlfn.$1/g;
     $formula =~ s/\b(TOROW\()/_xlfn.$1/g;
+    $formula =~ s/\b(TRIMRANGE\()/_xlfn.$1/g;
     $formula =~ s/\b(UNIQUE\()/_xlfn.$1/g;
     $formula =~ s/\b(VSTACK\()/_xlfn.$1/g;
     $formula =~ s/\b(WRAPCOLS\()/_xlfn.$1/g;
@@ -2948,6 +2981,8 @@ sub _prepare_formula {
     $formula =~ s/\b(CSC\()/_xlfn.$1/g;
     $formula =~ s/\b(DAYS\()/_xlfn.$1/g;
     $formula =~ s/\b(DECIMAL\()/_xlfn.$1/g;
+    $formula =~ s/\b(DETECTLANGUAGE\()/_xlfn.$1/g;
+    $formula =~ s/\b(ENCODEURL\()/_xlfn.$1/g;
     $formula =~ s/\b(ERF.PRECISE\()/_xlfn.$1/g;
     $formula =~ s/\b(ERFC.PRECISE\()/_xlfn.$1/g;
     $formula =~ s/\b(EXPON.DIST\()/_xlfn.$1/g;
@@ -3002,6 +3037,7 @@ sub _prepare_formula {
     $formula =~ s/\b(PDURATION\()/_xlfn.$1/g;
     $formula =~ s/\b(PERCENTILE.EXC\()/_xlfn.$1/g;
     $formula =~ s/\b(PERCENTILE.INC\()/_xlfn.$1/g;
+    $formula =~ s/\b(PERCENTOF\()/_xlfn.$1/g;
     $formula =~ s/\b(PERCENTRANK.EXC\()/_xlfn.$1/g;
     $formula =~ s/\b(PERCENTRANK.INC\()/_xlfn.$1/g;
     $formula =~ s/\b(PERMUTATIONA\()/_xlfn.$1/g;
@@ -3012,6 +3048,8 @@ sub _prepare_formula {
     $formula =~ s/\b(QUERYSTRING\()/_xlfn.$1/g;
     $formula =~ s/\b(RANK.AVG\()/_xlfn.$1/g;
     $formula =~ s/\b(RANK.EQ\()/_xlfn.$1/g;
+    $formula =~ s/\b(REGEXREPLACE\()/_xlfn.$1/g;
+    $formula =~ s/\b(REGEXTEST\()/_xlfn.$1/g;
     $formula =~ s/\b(RRI\()/_xlfn.$1/g;
     $formula =~ s/\b(SECH\()/_xlfn.$1/g;
     $formula =~ s/\b(SEC\()/_xlfn.$1/g;
@@ -3029,6 +3067,7 @@ sub _prepare_formula {
     $formula =~ s/\b(TEXTAFTER\()/_xlfn.$1/g;
     $formula =~ s/\b(TEXTBEFORE\()/_xlfn.$1/g;
     $formula =~ s/\b(TEXTJOIN\()/_xlfn.$1/g;
+    $formula =~ s/\b(TRANSLATE\()/_xlfn.$1/g;
     $formula =~ s/\b(UNICHAR\()/_xlfn.$1/g;
     $formula =~ s/\b(UNICODE\()/_xlfn.$1/g;
     $formula =~ s/\b(VALUETOTEXT\()/_xlfn.$1/g;
@@ -3075,8 +3114,11 @@ sub write_formula {
     my $value   = $_[4];           # Optional formula value.
     my $type    = 'f';             # The data type
 
-    # Check for dynamic array functions.
+    # Check for dynamic array functions, ignoring any string literals and
+    # quoted sheet names.
     local $_ = $formula;
+    s/"[^"]*"|'(?:[^']|'')*'//g;
+
     if (   m{\bANCHORARRAY\(}
         || m{\bBYCOL\(}
         || m{\bBYROW\(}
@@ -3085,22 +3127,29 @@ sub write_formula {
         || m{\bDROP\(}
         || m{\bEXPAND\(}
         || m{\bFILTER\(}
+        || m{\bGROUPBY\(}
         || m{\bHSTACK\(}
+        || m{\bIMPORTCSV\(}
+        || m{\bIMPORTTEXT\(}
         || m{\bLAMBDA\(}
         || m{\bMAKEARRAY\(}
         || m{\bMAP\(}
+        || m{\bPIVOTBY\(}
         || m{\bRANDARRAY\(}
         || m{\bREDUCE\(}
+        || m{\bREGEXEXTRACT\(}
         || m{\bSCAN\(}
         || m{\bSEQUENCE\(}
         || m{\bSINGLE\(}
         || m{\bSORT\(}
         || m{\bSORTBY\(}
+        || m{\bSTOCKHISTORY\(}
         || m{\bSWITCH\(}
         || m{\bTAKE\(}
         || m{\bTEXTSPLIT\(}
         || m{\bTOCOL\(}
         || m{\bTOROW\(}
+        || m{\bTRIMRANGE\(}
         || m{\bUNIQUE\(}
         || m{\bVSTACK\(}
         || m{\bWRAPCOLS\(}
@@ -8539,6 +8588,46 @@ sub _write_empty_row {
 
 ###############################################################################
 #
+# _get_formula_result_type()
+#
+# Get the cell "t" type attribute and the stored value for a formula result.
+# Returns an undefined type for numeric and blank results.
+#
+my %formula_error_codes = (
+    '#DIV/0!'       => 1,
+    '#N/A'          => 1,
+    '#NAME?'        => 1,
+    '#NULL!'        => 1,
+    '#NUM!'         => 1,
+    '#REF!'         => 1,
+    '#VALUE!'       => 1,
+    '#GETTING_DATA' => 1,
+);
+
+my %formula_booleans = ( 'TRUE' => 1, 'FALSE' => 0 );
+
+sub _get_formula_result_type {
+
+    my $value = shift;
+
+    # Allow blank to force recalc in some third party apps.
+    return ( undef, $value ) if !defined $value || $value eq '';
+
+    # Numbers don't need a type.
+    return ( undef, $value )
+      if $value =~ /^([+-]?)(?=\d|\.\d)\d*(\.\d*)?([Ee]([+-]?\d+))?$/;
+
+    return ( 'b', $formula_booleans{$value} )
+      if exists $formula_booleans{$value};
+
+    return ( 'e', $value ) if exists $formula_error_codes{$value};
+
+    return ( 'str', $value );
+}
+
+
+###############################################################################
+#
 # _write_cell()
 #
 # Write the <cell> element. This is the innermost loop so efficiency is
@@ -8566,18 +8655,6 @@ sub _write_cell {
     my $token    = $cell->[1];
     my $xf       = $cell->[2];
     my $xf_index = 0;
-
-    my %error_codes = (
-        '#DIV/0!' => 1,
-        '#N/A'    => 1,
-        '#NAME?'  => 1,
-        '#NULL!'  => 1,
-        '#NUM!'   => 1,
-        '#REF!'   => 1,
-        '#VALUE!' => 1,
-    );
-
-    my %boolean = ( 'TRUE' => 1, 'FALSE' => 0 );
 
     # Get the format index.
     if ( ref( $xf ) ) {
@@ -8642,33 +8719,34 @@ sub _write_cell {
     }
     elsif ( $type eq 'f' ) {
 
-        # Write a formula.
+        # Write a formula. First check the formula value type.
         my $value = $cell->[3];
 
         $value = 0 if !defined $value;
 
-        # Check if the formula value is a string.
-        if (   $value
-            && $value !~ /^([+-]?)(?=\d|\.\d)\d*(\.\d*)?([Ee]([+-]?\d+))?$/ )
-        {
-            if ( exists $boolean{$value} ) {
-                push @attributes, ( 't' => 'b' );
-                $value = $boolean{$value};
-            }
-            elsif ( exists $error_codes{$value} ) {
-                push @attributes, ( 't' => 'e' );
-            }
-            else {
-                push @attributes, ( 't' => 'str' );
-                $value = Excel::Writer::XLSX::Package::XMLwriter::_escape_data(
-                    $value );
-            }
+        my ( $result_type, $result ) = _get_formula_result_type( $value );
+
+        if ( $result_type ) {
+            push @attributes, ( 't' => $result_type );
         }
 
-        $self->xml_formula_element( $token, $value, @attributes );
+        # The formula element value isn't escaped by the XML writer.
+        if ( $result_type && $result_type eq 'str' ) {
+            $result =
+              Excel::Writer::XLSX::Package::XMLwriter::_escape_data( $result );
+        }
+
+        $self->xml_formula_element( $token, $result, @attributes );
 
     }
     elsif ( $type eq 'a' || $type eq 'd') {
+
+        # Write an array formula. First check the formula value type.
+        my ( $result_type, $result ) = _get_formula_result_type( $cell->[4] );
+
+        if ( $result_type ) {
+            push @attributes, ( 't' => $result_type );
+        }
 
         # Add metadata linkage for dynamic array formulas.
         if ($type eq 'd') {
@@ -8678,7 +8756,7 @@ sub _write_cell {
         # Write an array formula.
         $self->xml_start_tag( 'c', @attributes );
         $self->_write_cell_array_formula( $token, $cell->[3] );
-        $self->_write_cell_value( $cell->[4] );
+        $self->_write_cell_value( $result );
         $self->xml_end_tag( 'c' );
     }
     elsif ( $type eq 'l' ) {

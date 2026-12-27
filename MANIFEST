@@ -319,6 +319,7 @@ t/regression/array_formula01.t
 t/regression/array_formula02.t
 t/regression/array_formula03.t
 t/regression/array_formula04.t
+t/regression/array_formula05.t
 t/regression/autofilter00.t
 t/regression/autofilter01.t
 t/regression/autofilter02.t
@@ -833,6 +834,8 @@ t/regression/dynamic_array01.t
 t/regression/dynamic_array02.t
 t/regression/dynamic_array03.t
 t/regression/dynamic_array04.t
+t/regression/dynamic_array05.t
+t/regression/dynamic_array06.t
 t/regression/embed_image01.t
 t/regression/embed_image02.t
 t/regression/embed_image03.t
@@ -1302,6 +1305,7 @@ t/regression/xlsx_files/array_formula01.xlsx
 t/regression/xlsx_files/array_formula02.xlsx
 t/regression/xlsx_files/array_formula03.xlsx
 t/regression/xlsx_files/array_formula04.xlsx
+t/regression/xlsx_files/array_formula05.xlsx
 t/regression/xlsx_files/autofilter00.xlsx
 t/regression/xlsx_files/autofilter01.xlsx
 t/regression/xlsx_files/autofilter02.xlsx
@@ -1802,6 +1806,8 @@ t/regression/xlsx_files/dynamic_array01.xlsx
 t/regression/xlsx_files/dynamic_array02.xlsx
 t/regression/xlsx_files/dynamic_array03.xlsx
 t/regression/xlsx_files/dynamic_array04.xlsx
+t/regression/xlsx_files/dynamic_array05.xlsx
+t/regression/xlsx_files/dynamic_array06.xlsx
 t/regression/xlsx_files/embed_image01.xlsx
 t/regression/xlsx_files/embed_image02.xlsx
 t/regression/xlsx_files/embed_image03.xlsx

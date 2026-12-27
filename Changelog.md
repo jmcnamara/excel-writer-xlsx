@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [1.17] - 2026-xx-xx
 
+### Added
+
+- Added support for newer Excel future and dynamic functions such as
+  `REGEXTEST()`, `REGEXEXTRACT()`, `GROUPBY()` and `TRIMRANGE()`.
+
+
 ### Fixed
 
 - Fixed issue where `define_name()` rejected worksheet-scoped names when the
@@ -14,6 +20,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Added range checks for the chart trendline polynomial `order` (2-6) and
   moving average `period` (2-255) options.
+
+- Fixed issue where string, boolean and error results in array formulas were
+  written without the correct cell type.
+
+- Fixed issue where a function name in a quoted sheet name, like
+  `'GROUPBY(2026)'!A1`.
 
 
 ## [1.16] - 2026-11-24
